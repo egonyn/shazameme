@@ -216,72 +216,6 @@ def find_best_meme(webcam_features, memes):
     return best_meme, best_distance
 
 
-def best_meme_from_webcam():
-
-    # Charger et préparer la base une seule fois
-    memes = load_memes()
-
-    capture = cv2.VideoCapture(0)
-
-    while capture.isOpened():
-
-        ret, image = capture.read()
-        if not ret:
-            break
-
-        # Détection existante
-        pose, left_hand, right_hand = landmarks_from_image(image)
-        # Normalisation de la pose webcam
-        features = normalize_landmarks(pose, left_hand, right_hand, image.shape)
-
-        # Affichage des landmarks
-        if pose:
-            draw_landmarks(image, pose, POSE_CONNECTIONS, (0, 255, 0))
-        if left_hand:
-            draw_landmarks(image, left_hand, HAND_CONNECTIONS, (255, 0, 0))
-        if right_hand:
-            draw_landmarks(image, right_hand, HAND_CONNECTIONS, (255, 0, 0))
-
-        if features is not None and memes:
-
-            # Recherche du mème le plus proche
-            best_meme, distance = find_best_meme(features, memes)
-            if best_meme is not None:
-
-                cv2.putText(
-                    image,
-                    f"Meme : {best_meme['name']}",
-                    (20, 40),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.7,
-                    (0, 255, 0),
-                    2
-                )
-
-                cv2.putText(
-                    image,
-                    f"Distance : {distance:.3f}",
-                    (20, 75),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.7,
-                    (0, 255, 0),
-                    2
-                )
-
-                cv2.imshow(
-                    "Meilleur meme",
-                    best_meme["image"]
-                )
-
-        cv2.imshow("Webcam - Comparateur", image)
-
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
-
-    capture.release()
-    cv2.destroyAllWindows()
-
-
 ### VISUALISATION DES LANDMARKS ###
 
 
@@ -356,6 +290,75 @@ def visualize_webcam_landmarks():
             draw_landmarks(image, right_hand, HAND_CONNECTIONS, (255, 0, 0))
 
         cv2.imshow("Webcam - Detection", image)
+
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+    capture.release()
+    cv2.destroyAllWindows()
+
+
+### COMPARER LA WEBCAM AUX MEMES ###
+
+
+def best_meme_from_webcam():
+
+    # Charger et préparer la base une seule fois
+    memes = load_memes()
+
+    capture = cv2.VideoCapture(0)
+
+    while capture.isOpened():
+
+        ret, image = capture.read()
+        if not ret:
+            break
+
+        # Détection existante
+        pose, left_hand, right_hand = landmarks_from_image(image)
+        # Normalisation de la pose webcam
+        features = normalize_landmarks(pose, left_hand, right_hand, image.shape)
+
+        # Affichage des landmarks
+        if pose:
+            draw_landmarks(image, pose, POSE_CONNECTIONS, (0, 255, 0))
+        if left_hand:
+            draw_landmarks(image, left_hand, HAND_CONNECTIONS, (255, 0, 0))
+        if right_hand:
+            draw_landmarks(image, right_hand, HAND_CONNECTIONS, (255, 0, 0))
+
+        if features is not None and memes:
+
+            # Recherche du mème le plus proche
+            best_meme, distance = find_best_meme(features, memes)
+            if best_meme is not None:
+
+                cv2.putText(
+                    image,
+                    f"Meme : {best_meme['name']}",
+                    (20, 40),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (0, 255, 0),
+                    2
+                )
+
+                cv2.putText(
+                    image,
+                    f"Distance : {distance:.3f}",
+                    (20, 75),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (0, 255, 0),
+                    2
+                )
+
+                cv2.imshow(
+                    "Meilleur meme",
+                    best_meme["image"]
+                )
+
+        cv2.imshow("Webcam - Comparateur", image)
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
