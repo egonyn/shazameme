@@ -301,7 +301,54 @@ def visualize_webcam_landmarks():
 ### COMPARER LA WEBCAM AUX MEMES ###
 
 
-def best_meme_from_webcam():
+def display_webcam_and_meme(webcam_image, meme_image):
+
+    # Dimensions fixes de chaque zone
+    height, width = webcam_image.shape[:2]
+
+    # Redimensionner la webcam
+    webcam_image = cv2.resize(webcam_image, (width, height))
+
+    # Dimensions originales du meme
+    meme_height, original_width = meme_image.shape[:2]
+
+    # Calcul du facteur de redimensionnement
+    scale = min(
+        width / original_width,
+        height / meme_height
+    )
+
+    new_width = int(original_width * scale)
+    new_height = int(meme_height * scale)
+
+    # Redimensionner le meme en conservant ses proportions
+    meme_resized = cv2.resize(
+        meme_image,
+        (new_width, new_height)
+    )
+
+    # Créer une zone noire de dimensions fixes
+    meme_canvas = np.zeros(
+        (height, width, 3),
+        dtype=np.uint8
+    )
+
+    # Centrer le meme dans cette zone
+    x_offset = (width - new_width) // 2
+    y_offset = (height - new_height) // 2
+
+    meme_canvas[
+        y_offset:y_offset + new_height,
+        x_offset:x_offset + new_width
+    ] = meme_resized
+
+    # Concaténer webcam et meme
+    combined_image = np.hstack((webcam_image, meme_canvas))
+
+    cv2.imshow("Webcam | Best Meme", combined_image)
+
+
+def best_meme_from_webcam(show_landmarks=False):
 
     # Charger et préparer la base une seule fois
     memes = load_memes()
@@ -310,31 +357,45 @@ def best_meme_from_webcam():
 
     while capture.isOpened():
 
-        ret, image = capture.read()
+        ret, webcam_image = capture.read()
         if not ret:
             break
 
         # Détection existante
-        pose, left_hand, right_hand = landmarks_from_image(image)
+        pose, left_hand, right_hand = landmarks_from_image(webcam_image)
         # Normalisation de la pose webcam
-        features = normalize_landmarks(pose, left_hand, right_hand, image.shape)
+        features = normalize_landmarks(pose, left_hand, right_hand, webcam_image.shape)
 
         # Affichage des landmarks
-        if pose:
-            draw_landmarks(image, pose, POSE_CONNECTIONS, (0, 255, 0))
-        if left_hand:
-            draw_landmarks(image, left_hand, HAND_CONNECTIONS, (255, 0, 0))
-        if right_hand:
-            draw_landmarks(image, right_hand, HAND_CONNECTIONS, (255, 0, 0))
+        if show_landmarks:
+            if pose:
+                draw_landmarks(webcam_image, pose, POSE_CONNECTIONS, (0, 255, 0))
+            if left_hand:
+                draw_landmarks(webcam_image, left_hand, HAND_CONNECTIONS, (255, 0, 0))
+            if right_hand:
+                draw_landmarks(webcam_image, right_hand, HAND_CONNECTIONS, (255, 0, 0))
 
         if features is not None and memes:
 
             # Recherche du mème le plus proche
             best_meme, distance = find_best_meme(features, memes)
+
             if best_meme is not None:
 
+                # Copier l'image originale du meme
+                meme_image = best_meme["image"].copy()
+
+                # Dessiner les landmarks
+                if show_landmarks:
+                    if best_meme["pose"]:
+                        draw_landmarks(meme_image, best_meme["pose"], POSE_CONNECTIONS, (0, 255, 0))
+                    if best_meme["left_hand"]:
+                        draw_landmarks(meme_image, best_meme["left_hand"], HAND_CONNECTIONS, (255, 0, 0))
+                    if best_meme["right_hand"]:
+                        draw_landmarks(meme_image, best_meme["right_hand"], HAND_CONNECTIONS, (255, 0, 0))
+
                 cv2.putText(
-                    image,
+                    webcam_image,
                     f"Meme : {best_meme['name']}",
                     (20, 40),
                     cv2.FONT_HERSHEY_SIMPLEX,
@@ -344,7 +405,7 @@ def best_meme_from_webcam():
                 )
 
                 cv2.putText(
-                    image,
+                    webcam_image,
                     f"Distance : {distance:.3f}",
                     (20, 75),
                     cv2.FONT_HERSHEY_SIMPLEX,
@@ -353,12 +414,10 @@ def best_meme_from_webcam():
                     2
                 )
 
-                cv2.imshow(
-                    "Meilleur meme",
-                    best_meme["image"]
-                )
+            else:
+                meme_image = np.zeros_like(webcam_image)
 
-        cv2.imshow("Webcam - Comparateur", image)
+        display_webcam_and_meme(webcam_image, meme_image)
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
@@ -367,4 +426,4 @@ def best_meme_from_webcam():
     cv2.destroyAllWindows()
 
 
-best_meme_from_webcam()
+best_meme_from_webcam(show_landmarks=True)
