@@ -25,6 +25,8 @@ hand_options = mp.tasks.vision.HandLandmarkerOptions(
 pose_detector = mp.tasks.vision.PoseLandmarker.create_from_options(pose_options)
 hand_detector = mp.tasks.vision.HandLandmarker.create_from_options(hand_options)
 
+BODY_INDICES = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26]
+
 POSE_CONNECTIONS = [
     (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),
     (11, 23), (12, 24), (23, 24), (23, 25), (24, 26),
@@ -98,8 +100,7 @@ def normalize_landmarks(pose, left_hand, right_hand, image):
         scale = np.linalg.norm(shoulders - center)
 
         if scale >= 1:
-            body_indices = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
-            body = np.array([(to_pixels(pose[i]) - center) / scale for i in body_indices])
+            body = np.array([(to_pixels(pose[i]) - center) / scale for i in BODY_INDICES])
         else:
             center, scale = None, None
 
@@ -228,40 +229,46 @@ def find_best_meme(webcam_features, memes):
 ### VISUALISATION DES LANDMARKS ###
 
 
-def draw_landmarks(image, landmarks, connections, color):
+def draw_landmarks(image, landmarks, connections, color, indices=None):
     """
     Dessine les landmarks et leurs connexions sur l'image.
-    :image: Image d'entrée (BGR)
-    :landmarks: Liste des landmarks à dessiner.
-    :connections: Liste des connexions entre les landmarks.
+    :image: Image sur laquelle dessiner (BGR)
+    :landmarks: Liste des landmarks à dessiner
+    :connections: Liste des tuples représentant les connexions entre les landmarks
     :color: Couleur des landmarks et des connexions (BGR)
+    :indices: Liste des indices des landmarks à dessiner (optionnel)
     """
 
     height, width, _ = image.shape
-    points = []
 
-    for landmark in landmarks:
+    if indices is None:
+        indices = range(len(landmarks))
+
+    points = {}
+
+    for i in indices:
+        landmark = landmarks[i]
+
         x = int(landmark.x * width)
         y = int(landmark.y * height)
-        # Vérifier que le point est dans l'image
+
         if 0 <= x < width and 0 <= y < height:
-            points.append((x, y))
+            points[i] = (x, y)
         else:
-            points.append(None)
+            points[i] = None
 
     # Dessiner les connexions
     for start, end in connections:
-        p1 = points[start]
-        p2 = points[end]
-        if p1 is None or p2 is None:
-            continue
-        cv2.line(image, p1, p2, color, 2)
+        p1 = points.get(start)
+        p2 = points.get(end)
+
+        if p1 is not None and p2 is not None:
+            cv2.line(image, p1, p2, color, 2)
 
     # Dessiner les points
-    for point in points:
-        if point is None:
-            continue
-        cv2.circle(image, point, 3, color, -1)
+    for point in points.values():
+        if point is not None:
+            cv2.circle(image, point, 3, color, -1)
 
 
 def visualize_meme_landmarks(memes):
@@ -277,7 +284,7 @@ def visualize_meme_landmarks(memes):
 
         # Dessiner les landmarks
         if meme["pose"]:
-            draw_landmarks(image, meme["pose"], POSE_CONNECTIONS, (0, 255, 0))
+            draw_landmarks(image, meme["pose"], POSE_CONNECTIONS, (0, 255, 0), BODY_INDICES)
         if meme["left_hand"]:
             draw_landmarks(image, meme["left_hand"], HAND_CONNECTIONS, (255, 0, 0))
         if meme["right_hand"]:
@@ -305,7 +312,7 @@ def visualize_webcam_landmarks():
 
         # Affichage des landmarks
         if pose:
-            draw_landmarks(image, pose, POSE_CONNECTIONS, (0, 255, 0))
+            draw_landmarks(image, pose, POSE_CONNECTIONS, (0, 255, 0), BODY_INDICES)
         if left_hand:
             draw_landmarks(image, left_hand, HAND_CONNECTIONS, (255, 0, 0))
         if right_hand:
@@ -397,7 +404,7 @@ def best_meme_from_webcam(show_landmarks=False):
         # Affichage des landmarks
         if show_landmarks:
             if pose:
-                draw_landmarks(webcam_image, pose, POSE_CONNECTIONS, (0, 255, 0))
+                draw_landmarks(webcam_image, pose, POSE_CONNECTIONS, (0, 255, 0), BODY_INDICES)
             if left_hand:
                 draw_landmarks(webcam_image, left_hand, HAND_CONNECTIONS, (255, 0, 0))
             if right_hand:
@@ -416,7 +423,7 @@ def best_meme_from_webcam(show_landmarks=False):
                 # Dessiner les landmarks
                 if show_landmarks:
                     if best_meme["pose"]:
-                        draw_landmarks(meme_image, best_meme["pose"], POSE_CONNECTIONS, (0, 255, 0))
+                        draw_landmarks(meme_image, best_meme["pose"], POSE_CONNECTIONS, (0, 255, 0), BODY_INDICES)
                     if best_meme["left_hand"]:
                         draw_landmarks(meme_image, best_meme["left_hand"], HAND_CONNECTIONS, (255, 0, 0))
                     if best_meme["right_hand"]:
@@ -453,5 +460,5 @@ def best_meme_from_webcam(show_landmarks=False):
     capture.release()
     cv2.destroyAllWindows()
 
-
+# visualize_meme_landmarks(load_memes())
 best_meme_from_webcam(show_landmarks=True)
