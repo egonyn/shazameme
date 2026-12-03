@@ -1,7 +1,6 @@
 import os
 import cv2
 import mediapipe as mp
-import numpy as np
 
 # Chemin vers notre base de données
 DATABASE_PATH = "assets"
@@ -48,25 +47,30 @@ HAND_CONNECTIONS = [
 def draw_landmarks(image, landmarks, connections, color):
 
     height, width, _ = image.shape
+    points = []
 
-    # Dessiner les lignes
-    for start, end in connections:
-
-        x1 = int(landmarks[start].x * width)
-        y1 = int(landmarks[start].y * height)
-
-        x2 = int(landmarks[end].x * width)
-        y2 = int(landmarks[end].y * height)
-
-        cv2.line(image, (x1, y1), (x2, y2), color, 2)
-
-    # Dessiner les points
     for landmark in landmarks:
-
         x = int(landmark.x * width)
         y = int(landmark.y * height)
+        # Vérifier que le point est dans l'image
+        if 0 <= x < width and 0 <= y < height:
+            points.append((x, y))
+        else:
+            points.append(None)
 
-        cv2.circle(image, (x, y), 3, color, -1)
+    # Dessiner les connexions
+    for start, end in connections:
+        p1 = points[start]
+        p2 = points[end]
+        if p1 is None or p2 is None:
+            continue
+        cv2.line(image, p1, p2, color, 2)
+
+    # Dessiner les points
+    for point in points:
+        if point is None:
+            continue
+        cv2.circle(image, point, 3, color, -1)
 
 
 def load_memes():
@@ -80,7 +84,7 @@ def load_memes():
     for filename in os.listdir(DATABASE_PATH):
 
         if not filename.lower().endswith(extensions):
-            pass
+            continue
 
         # Construire le chemin complet
         path = os.path.join(DATABASE_PATH, filename)
@@ -89,7 +93,8 @@ def load_memes():
         image = cv2.imread(path)
 
         if image is None:
-            pass
+            print(f"Impossible de charger : {filename}")
+            continue
 
         # Conversion BGR vers RGB
         image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
