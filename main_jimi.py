@@ -26,13 +26,8 @@ pose_detector = mp.tasks.vision.PoseLandmarker.create_from_options(pose_options)
 hand_detector = mp.tasks.vision.HandLandmarker.create_from_options(hand_options)
 
 POSE_CONNECTIONS = [
-    (11, 12),
-    (11, 13), (13, 15),
-    (12, 14), (14, 16),
-    (11, 23), (12, 24),
-    (23, 24),
-    (23, 25), (25, 27),
-    (24, 26), (26, 28)
+    (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),
+    (11, 23), (12, 24), (23, 24), (23, 25), (24, 26),
 ]
 
 HAND_CONNECTIONS = [
@@ -41,14 +36,19 @@ HAND_CONNECTIONS = [
     (5, 9), (9, 10), (10, 11), (11, 12),
     (9, 13), (13, 14), (14, 15), (15, 16),
     (13, 17), (17, 18), (18, 19), (19, 20),
-    (0, 17)
+    (0, 17),
 ]
 
 
-### RÉCUPÉRATION DES DONNÉES DES MEMES ###
+### DÉTECTION DES LANDMARKS ###
 
 
 def landmarks_from_image(image):
+        """
+        Détecte les landmarks du corps et des mains à partir d'une image.
+        :image: Image d'entrée (BGR)
+        :return: Tuple (pose_landmarks, left_hand_landmarks, right_hand_landmarks)
+        """
 
         # Conversion BGR vers RGB
         image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
@@ -74,20 +74,25 @@ def landmarks_from_image(image):
         return pose, left_hand, right_hand
 
 
-def normalize_landmarks(pose, left_hand, right_hand, image_shape):
+def normalize_landmarks(pose, left_hand, right_hand, image):
+    """
+    Normalise les landmarks du corps et des mains par rapport à la taille de l'image.
+    :pose: Liste des landmarks du corps (ou None si non détecté)
+    :left_hand: Liste des landmarks de la main gauche (ou None si non détecté)
+    :right_hand: Liste des landmarks de la main droite (ou None si non détecté)
+    :image: Image d'entrée (pour obtenir la taille)
+    :return: Dictionnaire avec les landmarks normalisées (features)
+    """
 
-    height, width = image_shape[:2]
+    height, width = image.shape[:2]
 
     def to_pixels(landmark):
         return np.array([landmark.x * width, landmark.y * height])
 
     # Normalisation du corps
-    body = None
-    center = None
-    scale = None
+    body, center, scale = None, None, None
 
-    if pose is not None:
-
+    if pose:
         center = (to_pixels(pose[23]) + to_pixels(pose[24])) / 2
         shoulders = (to_pixels(pose[11]) + to_pixels(pose[12])) / 2
         scale = np.linalg.norm(shoulders - center)
@@ -96,28 +101,25 @@ def normalize_landmarks(pose, left_hand, right_hand, image_shape):
             body_indices = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
             body = np.array([(to_pixels(pose[i]) - center) / scale for i in body_indices])
         else:
-            center = None
-            scale = None
+            center, scale = None, None
 
     # Normalisation des mains
     def normalize_hand(hand):
+
         if hand is None:
             return None
 
         points = np.array([to_pixels(point) for point in hand])
 
-        # Si le corps est détecté, utiliser son repère
         if center is not None:
             return (points - center) / scale
+        else: # Si le corps n'est pas détecté, utiliser le poignet et la paume
+            hand_center, hand_wrist = points[0], points[9]
+            hand_scale = np.linalg.norm(hand_wrist - hand_center)
+            if hand_scale < 1:
+                return None
+            return (points - hand_center) / hand_scale
 
-        # Sinon, utiliser le poignet et la paume
-        hand_center = points[0]
-        hand_scale = np.linalg.norm(points[9] - points[0])
-
-        if hand_scale < 1:
-            return None
-        
-        return (points - hand_center) / hand_scale
 
     return {
         "body": body,
@@ -126,11 +128,16 @@ def normalize_landmarks(pose, left_hand, right_hand, image_shape):
     }
 
 
-def load_memes():
+### RÉCUPÉRATION DES DONNÉES DES MEMES ###
 
-    # Liste qui contiendra tous nos memes
+
+def load_memes():
+    """
+    Charge les memes depuis le dossier DATABASE_PATH et extrait leurs landmarks normalisés.
+    :return: Liste de dictionnaires contenant les informations des memes.
+    """
+
     memes = []
-    # Extensions acceptées
     extensions = (".jpg")
 
     # Parcourir les fichiers du dossier
@@ -139,10 +146,7 @@ def load_memes():
         if not filename.lower().endswith(extensions):
             continue
 
-        # Construire le chemin complet
         path = os.path.join(DATABASE_PATH, filename)
-
-        # Charger l'image avec OpenCV
         image = cv2.imread(path)
 
         if image is None:
@@ -150,8 +154,7 @@ def load_memes():
             continue
 
         pose, left_hand, right_hand = landmarks_from_image(image)
-
-        features = normalize_landmarks(pose, left_hand, right_hand, image.shape)
+        features = normalize_landmarks(pose, left_hand, right_hand, image)
 
         # Dictionnaire des memes
         memes.append({
@@ -170,6 +173,12 @@ def load_memes():
 
 
 def compare_landmarks(features1, features2):
+    """
+    Compare deux ensembles de landmarks normalisés et retourne une distance moyenne pondérée.
+    :features1: Dictionnaire des landmarks normalisés du premier ensemble.
+    :features2: Dictionnaire des landmarks normalisés du second ensemble.
+    :return: Distance moyenne pondérée entre les deux ensembles de landmarks.
+    """
 
     distances = []
     weights = []
@@ -178,20 +187,15 @@ def compare_landmarks(features1, features2):
     if features1["body"] is not None and features2["body"] is not None:
         distance = np.mean(np.linalg.norm(features1["body"] - features2["body"], axis=1))
         distances.append(distance)
-        weights.append(0.6)
+        weights.append(0.5)
 
     # Comparaison des mains
     for hand in ["left_hand", "right_hand"]:
-
-        hand1 = features1[hand]
-        hand2 = features2[hand]
-
-        if hand1 is None or hand2 is None:
-            continue
-
-        distance = np.mean(np.linalg.norm(hand1 - hand2, axis=1))
-        distances.append(distance)
-        weights.append(0.2)
+        hand1, hand2 = features1[hand], features2[hand]
+        if hand1 is not None and hand2 is not None:
+            distance = np.mean(np.linalg.norm(hand1 - hand2, axis=1))
+            distances.append(distance)
+            weights.append(0.25)
 
     # Aucun élément comparable
     if not distances:
@@ -201,6 +205,11 @@ def compare_landmarks(features1, features2):
 
 
 def find_best_meme(webcam_features, memes):
+    """
+    Trouve le meme le plus proche des landmarks de la webcam.
+    :webcam_features: Dictionnaire des landmarks normalisés de la webcam.
+    :memes: Liste des dictionnaires des memes.
+    :return: Tuple (best_meme, best_distance)"""
 
     best_meme = None
     best_distance = float("inf")
@@ -220,6 +229,13 @@ def find_best_meme(webcam_features, memes):
 
 
 def draw_landmarks(image, landmarks, connections, color):
+    """
+    Dessine les landmarks et leurs connexions sur l'image.
+    :image: Image d'entrée (BGR)
+    :landmarks: Liste des landmarks à dessiner.
+    :connections: Liste des connexions entre les landmarks.
+    :color: Couleur des landmarks et des connexions (BGR)
+    """
 
     height, width, _ = image.shape
     points = []
@@ -249,6 +265,10 @@ def draw_landmarks(image, landmarks, connections, color):
 
 
 def visualize_meme_landmarks(memes):
+    """
+    Visualise les landmarks des memes chargés.
+    :memes: Liste des dictionnaires des memes.
+    """
 
     # Visualisation des détections
     for meme in memes:
@@ -270,6 +290,8 @@ def visualize_meme_landmarks(memes):
 
 
 def visualize_webcam_landmarks():
+    """
+    Visualise les landmarks détectés en temps réel depuis la webcam."""
 
     capture = cv2.VideoCapture(0)
 
@@ -302,6 +324,10 @@ def visualize_webcam_landmarks():
 
 
 def display_webcam_and_meme(webcam_image, meme_image):
+    """
+    Affiche l'image de la webcam et l'image du meme côte à côte.
+    :webcam_image: Image de la webcam (BGR)
+    :meme_image: Image du meme (BGR)"""
 
     # Dimensions fixes de chaque zone
     height, width = webcam_image.shape[:2]
@@ -349,10 +375,12 @@ def display_webcam_and_meme(webcam_image, meme_image):
 
 
 def best_meme_from_webcam(show_landmarks=False):
+    """
+    Capture la webcam en temps réel, détecte les landmarks et trouve le meme le plus proche.
+    :show_landmarks: Booléen pour afficher ou non les landmarks sur les images."""
 
     # Charger et préparer la base une seule fois
     memes = load_memes()
-
     capture = cv2.VideoCapture(0)
 
     while capture.isOpened():
@@ -364,7 +392,7 @@ def best_meme_from_webcam(show_landmarks=False):
         # Détection existante
         pose, left_hand, right_hand = landmarks_from_image(webcam_image)
         # Normalisation de la pose webcam
-        features = normalize_landmarks(pose, left_hand, right_hand, webcam_image.shape)
+        features = normalize_landmarks(pose, left_hand, right_hand, webcam_image)
 
         # Affichage des landmarks
         if show_landmarks:
@@ -375,12 +403,12 @@ def best_meme_from_webcam(show_landmarks=False):
             if right_hand:
                 draw_landmarks(webcam_image, right_hand, HAND_CONNECTIONS, (255, 0, 0))
 
-        if features is not None and memes:
+        if features and memes:
 
             # Recherche du mème le plus proche
             best_meme, distance = find_best_meme(features, memes)
 
-            if best_meme is not None:
+            if best_meme:
 
                 # Copier l'image originale du meme
                 meme_image = best_meme["image"].copy()
