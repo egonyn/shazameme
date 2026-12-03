@@ -210,7 +210,8 @@ def find_best_meme(webcam_features, memes):
     Trouve le meme le plus proche des landmarks de la webcam.
     :webcam_features: Dictionnaire des landmarks normalisés de la webcam.
     :memes: Liste des dictionnaires des memes.
-    :return: Tuple (best_meme, best_distance)"""
+    :return: Tuple (best_meme, best_distance)
+    """
 
     best_meme = None
     best_distance = float("inf")
@@ -298,7 +299,8 @@ def visualize_meme_landmarks(memes):
 
 def visualize_webcam_landmarks():
     """
-    Visualise les landmarks détectés en temps réel depuis la webcam."""
+    Visualise les landmarks détectés en temps réel depuis la webcam.
+    """
 
     capture = cv2.VideoCapture(0)
 
