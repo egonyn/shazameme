@@ -1,6 +1,7 @@
 import os
 import cv2
 import mediapipe as mp
+import numpy as np
 
 # Chemin vers notre base de données
 DATABASE_PATH = "assets"
@@ -44,6 +45,246 @@ HAND_CONNECTIONS = [
 ]
 
 
+### RÉCUPÉRATION DES DONNÉES DES MEMES ###
+
+
+def landmarks_from_image(image):
+
+        # Conversion BGR vers RGB
+        image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+        # Conversion au format MediaPipe Tasks
+        image_mp = mp.Image(image_format=mp.ImageFormat.SRGB, data=image_rgb)
+
+        # Détection du corps et des mains
+        pose_results = pose_detector.detect(image_mp)
+        hand_results = hand_detector.detect(image_mp)
+
+        # Récupération des landmarks
+        pose = pose_results.pose_landmarks[0] if pose_results.pose_landmarks else None
+        left_hand = None
+        right_hand = None
+        for i, hand in enumerate(hand_results.hand_landmarks):
+            handedness = hand_results.handedness[i][0].category_name
+            if handedness == "Left":
+                left_hand = hand
+            elif handedness == "Right":
+                right_hand = hand
+
+        return pose, left_hand, right_hand
+
+
+def normalize_landmarks(pose, left_hand, right_hand, image_shape):
+
+    height, width = image_shape[:2]
+
+    def to_pixels(landmark):
+        return np.array([landmark.x * width, landmark.y * height])
+
+    # Normalisation du corps
+    body = None
+    center = None
+    scale = None
+
+    if pose is not None:
+
+        center = (to_pixels(pose[23]) + to_pixels(pose[24])) / 2
+        shoulders = (to_pixels(pose[11]) + to_pixels(pose[12])) / 2
+        scale = np.linalg.norm(shoulders - center)
+
+        if scale >= 1:
+            body_indices = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]
+            body = np.array([(to_pixels(pose[i]) - center) / scale for i in body_indices])
+        else:
+            center = None
+            scale = None
+
+    # Normalisation des mains
+    def normalize_hand(hand):
+        if hand is None:
+            return None
+
+        points = np.array([to_pixels(point) for point in hand])
+
+        # Si le corps est détecté, utiliser son repère
+        if center is not None:
+            return (points - center) / scale
+
+        # Sinon, utiliser le poignet et la paume
+        hand_center = points[0]
+        hand_scale = np.linalg.norm(points[9] - points[0])
+
+        if hand_scale < 1:
+            return None
+        
+        return (points - hand_center) / hand_scale
+
+    return {
+        "body": body,
+        "left_hand": normalize_hand(left_hand),
+        "right_hand": normalize_hand(right_hand),
+    }
+
+
+def load_memes():
+
+    # Liste qui contiendra tous nos memes
+    memes = []
+    # Extensions acceptées
+    extensions = (".jpg")
+
+    # Parcourir les fichiers du dossier
+    for filename in os.listdir(DATABASE_PATH):
+
+        if not filename.lower().endswith(extensions):
+            continue
+
+        # Construire le chemin complet
+        path = os.path.join(DATABASE_PATH, filename)
+
+        # Charger l'image avec OpenCV
+        image = cv2.imread(path)
+
+        if image is None:
+            print(f"Impossible de charger : {filename}")
+            continue
+
+        pose, left_hand, right_hand = landmarks_from_image(image)
+
+        features = normalize_landmarks(pose, left_hand, right_hand, image.shape)
+
+        # Dictionnaire des memes
+        memes.append({
+            "name": filename,
+            "image": image,
+            "pose": pose,
+            "left_hand": left_hand,
+            "right_hand": right_hand,
+            "features": features,
+        })
+
+    return memes
+
+
+### COMPARAISON DES LANDMARKS ###
+
+
+def compare_landmarks(features1, features2):
+
+    distances = []
+    weights = []
+
+    # Comparaison du corps
+    if features1["body"] is not None and features2["body"] is not None:
+        distance = np.mean(np.linalg.norm(features1["body"] - features2["body"], axis=1))
+        distances.append(distance)
+        weights.append(0.6)
+
+    # Comparaison des mains
+    for hand in ["left_hand", "right_hand"]:
+
+        hand1 = features1[hand]
+        hand2 = features2[hand]
+
+        if hand1 is None or hand2 is None:
+            continue
+
+        distance = np.mean(np.linalg.norm(hand1 - hand2, axis=1))
+        distances.append(distance)
+        weights.append(0.2)
+
+    # Aucun élément comparable
+    if not distances:
+        return float("inf")
+
+    return np.average(distances, weights=weights)
+
+
+def find_best_meme(webcam_features, memes):
+
+    best_meme = None
+    best_distance = float("inf")
+
+    for meme in memes:
+
+        distance = compare_landmarks(webcam_features, meme["features"])
+
+        if distance < best_distance:
+            best_distance = distance
+            best_meme = meme
+
+    return best_meme, best_distance
+
+
+def best_meme_from_webcam():
+
+    # Charger et préparer la base une seule fois
+    memes = load_memes()
+
+    capture = cv2.VideoCapture(0)
+
+    while capture.isOpened():
+
+        ret, image = capture.read()
+        if not ret:
+            break
+
+        # Détection existante
+        pose, left_hand, right_hand = landmarks_from_image(image)
+        # Normalisation de la pose webcam
+        features = normalize_landmarks(pose, left_hand, right_hand, image.shape)
+
+        # Affichage des landmarks
+        if pose:
+            draw_landmarks(image, pose, POSE_CONNECTIONS, (0, 255, 0))
+        if left_hand:
+            draw_landmarks(image, left_hand, HAND_CONNECTIONS, (255, 0, 0))
+        if right_hand:
+            draw_landmarks(image, right_hand, HAND_CONNECTIONS, (255, 0, 0))
+
+        if features is not None and memes:
+
+            # Recherche du mème le plus proche
+            best_meme, distance = find_best_meme(features, memes)
+            if best_meme is not None:
+
+                cv2.putText(
+                    image,
+                    f"Meme : {best_meme['name']}",
+                    (20, 40),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (0, 255, 0),
+                    2
+                )
+
+                cv2.putText(
+                    image,
+                    f"Distance : {distance:.3f}",
+                    (20, 75),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (0, 255, 0),
+                    2
+                )
+
+                cv2.imshow(
+                    "Meilleur meme",
+                    best_meme["image"]
+                )
+
+        cv2.imshow("Webcam - Comparateur", image)
+
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+    capture.release()
+    cv2.destroyAllWindows()
+
+
+### VISUALISATION DES LANDMARKS ###
+
+
 def draw_landmarks(image, landmarks, connections, color):
 
     height, width, _ = image.shape
@@ -73,78 +314,18 @@ def draw_landmarks(image, landmarks, connections, color):
         cv2.circle(image, point, 3, color, -1)
 
 
-def load_memes():
-
-    # Liste qui contiendra tous nos memes
-    memes = []
-    # Extensions acceptées
-    extensions = (".jpg")
-
-    # Parcourir les fichiers du dossier
-    for filename in os.listdir(DATABASE_PATH):
-
-        if not filename.lower().endswith(extensions):
-            continue
-
-        # Construire le chemin complet
-        path = os.path.join(DATABASE_PATH, filename)
-
-        # Charger l'image avec OpenCV
-        image = cv2.imread(path)
-
-        if image is None:
-            print(f"Impossible de charger : {filename}")
-            continue
-
-        # Conversion BGR vers RGB
-        image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-
-        # Conversion au format MediaPipe Tasks
-        image_mp = mp.Image(image_format=mp.ImageFormat.SRGB, data=image_rgb)
-
-        # Détection du corps et des mains
-        pose_results = pose_detector.detect(image_mp)
-        hand_results = hand_detector.detect(image_mp)
-
-        # Récupération des landmarks
-        pose = pose_results.pose_landmarks[0] if pose_results.pose_landmarks else None
-        left_hand = None
-        right_hand = None
-        for i, hand in enumerate(hand_results.hand_landmarks):
-            handedness = hand_results.handedness[i][0].category_name
-            if handedness == "Left":
-                left_hand = hand
-            elif handedness == "Right":
-                right_hand = hand
-
-        # Dictionnaire des memes
-        memes.append({
-            "name": filename,
-            "image": image,
-            "pose": pose,
-            "left_hand": left_hand,
-            "right_hand": right_hand,
-        })
-
-    return memes
-
-
-def visualize_pose_and_hands(memes):
+def visualize_meme_landmarks(memes):
 
     # Visualisation des détections
     for meme in memes:
 
         image = meme["image"].copy()
 
-        # Dessiner le corps
+        # Dessiner les landmarks
         if meme["pose"]:
             draw_landmarks(image, meme["pose"], POSE_CONNECTIONS, (0, 255, 0))
-
-        # Dessiner la main gauche
         if meme["left_hand"]:
             draw_landmarks(image, meme["left_hand"], HAND_CONNECTIONS, (255, 0, 0))
-
-        # Dessiner la main droite
         if meme["right_hand"]:
             draw_landmarks(image, meme["right_hand"], HAND_CONNECTIONS, (255, 0, 0))
 
@@ -154,4 +335,33 @@ def visualize_pose_and_hands(memes):
     cv2.destroyAllWindows()
 
 
-visualize_pose_and_hands(load_memes())
+def visualize_webcam_landmarks():
+
+    capture = cv2.VideoCapture(0)
+
+    while capture.isOpened():
+
+        ret, image = capture.read()
+        if not ret:
+            break
+
+        pose, left_hand, right_hand = landmarks_from_image(image)
+
+        # Affichage des landmarks
+        if pose:
+            draw_landmarks(image, pose, POSE_CONNECTIONS, (0, 255, 0))
+        if left_hand:
+            draw_landmarks(image, left_hand, HAND_CONNECTIONS, (255, 0, 0))
+        if right_hand:
+            draw_landmarks(image, right_hand, HAND_CONNECTIONS, (255, 0, 0))
+
+        cv2.imshow("Webcam - Detection", image)
+
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+    capture.release()
+    cv2.destroyAllWindows()
+
+
+best_meme_from_webcam()
