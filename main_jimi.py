@@ -185,7 +185,7 @@ def compare_landmarks(features1, features2):
     if features1["body"] is not None and features2["body"] is not None:
         distance = np.mean(np.linalg.norm(features1["body"] - features2["body"], axis=1))
         distances.append(distance)
-        weights.append(0.6)
+        weights.append(0.5)
 
     # Comparaison des mains
     for hand in ["left_hand", "right_hand"]:
@@ -193,7 +193,7 @@ def compare_landmarks(features1, features2):
         if hand1 is not None and hand2 is not None:
             distance = np.mean(np.linalg.norm(hand1 - hand2, axis=1))
             distances.append(distance)
-            weights.append(0.2)
+            weights.append(0.5)
 
     # Aucun élément comparable
     if not distances:
