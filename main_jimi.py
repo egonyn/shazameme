@@ -26,15 +26,17 @@ pose_detector = mp.tasks.vision.PoseLandmarker.create_from_options(pose_options)
 hand_detector = mp.tasks.vision.HandLandmarker.create_from_options(hand_options)
 
 POSE_CONNECTIONS = [
-    (11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (11, 23),
-    (12, 24), (23, 24), (23, 25), (25, 27), (24, 26), (26, 28)
+    (11, 12), (11, 13), (13, 15), (12, 14), (14, 16),
+    (11, 23), (12, 24), (23, 24), (23, 25), (24, 26),
 ]
 
 HAND_CONNECTIONS = [
-    (0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6),
-    (6, 7), (7, 8), (5, 9), (9, 10), (10, 11), (11, 12),
-    (9, 13), (13, 14), (14, 15), (15, 16), (13, 17), (17, 18),
-    (18, 19), (19, 20), (0, 17)
+    (0, 1), (1, 2), (2, 3), (3, 4),
+    (0, 5), (5, 6), (6, 7), (7, 8),
+    (5, 9), (9, 10), (10, 11), (11, 12),
+    (9, 13), (13, 14), (14, 15), (15, 16),
+    (13, 17), (17, 18), (18, 19), (19, 20),
+    (0, 17),
 ]
 
 
@@ -379,7 +381,6 @@ def best_meme_from_webcam(show_landmarks=False):
 
     # Charger et préparer la base une seule fois
     memes = load_memes()
-
     capture = cv2.VideoCapture(0)
 
     while capture.isOpened():
