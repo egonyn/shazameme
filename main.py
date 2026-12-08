@@ -26,7 +26,7 @@ HAND_URL = ("https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Fu
 VIS_MIN = 0.5 #visibilite min (dans landmarks), si c'est en dessous on dit que c'est invisible (et c'est ciao)
 MEME_H = 480
 MISSING_PENALTY = 0.3
-HANDS_WEIGHTS = 0.25
+HANDS_WEIGHTS = 0.5
 HAND_MISSING_PENALTY = 0.2
 HYSTERESIS = 0.1
 
@@ -447,6 +447,7 @@ def best_meme_from_webcam(show_landmarks=True):
             if show_landmarks :
                 draw_detected(meme_image, best_meme["pose_result"], best_meme["hand_result"])
             cv2.putText(webcam_image, f"Meme : {best_meme['name']}", (20,40), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+            cv2.putText(webcam_image, f"Distance : {current_dist:.2f}", (20,70), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
         else:
             meme_image = np.zeros_like(webcam_image)
 
