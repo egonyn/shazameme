@@ -283,7 +283,7 @@ def load_memes(pose_lm, hand_lm):
 
         debug = img.copy()
         draw_detected(debug, pose_result, hand_result)
-        cv2.imwrite(str(DEBUG_DIR / f"{path.name}.jpg"), debug)
+        cv2.imwrite(str(DEBUG_DIR / f"{path.name}"), debug)
 
         feats, reason = extract_features(pose_result, hand_result, w, h)
         if feats is None:
