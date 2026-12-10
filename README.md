@@ -1,6 +1,6 @@
 # shazameme
 
-You juste need to run the `main.py` script to make the Shazameme work for meme matching with webcam.
+You just need to run the `main.py` script to make the Shazameme work for meme matching with webcam.
 To run it without visualizing the landmarks: `show_landmarks=False`
 
 The `models` folder contains the `mediapipe` landmarker files.
