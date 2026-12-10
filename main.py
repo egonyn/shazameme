@@ -466,10 +466,3 @@ def best_meme_from_webcam(show_landmarks=True):
 
 if __name__ == "__main__":
     best_meme_from_webcam(show_landmarks=True)
-
-#test sur les memes uniquement
-# if __name__ == "__main__":
-#     download_model()
-#     load_memes(make_landmarker(video=False))
-
-#meme a ajouter : un parfait avec la main, singe qui reflechi svppp
