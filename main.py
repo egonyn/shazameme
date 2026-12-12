@@ -300,7 +300,7 @@ def load_memes(pose_lm, hand_lm):
                 "pose_result": pose_result,
                 "hand_result": hand_result}
             )
-            report.append(f"OK {path.name}  ({int(ok.sum())}/9 points visibles, {n_hand} mains detectees)")
+            report.append(f"OK {path.name}  ({int(ok.sum())}/7 points visibles, {n_hand} mains detectees)")
 
     REPORT_FILE.write_text("\n".join(report), encoding="utf-8")
     n_ko = sum(line.startswith("KO") for line in report)
