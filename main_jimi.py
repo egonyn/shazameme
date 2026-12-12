@@ -4,7 +4,7 @@ import mediapipe as mp
 import numpy as np
 
 # Chemin vers notre base de données
-DATABASE_PATH = "assets"
+DATABASE_PATH = "assets" 
 
 # Initialisation de MediaPipe Tasks
 BaseOptions = mp.tasks.BaseOptions

@@ -352,4 +352,4 @@ if __name__ == "__main__":
 
 
 
-#meme a ajouter : absolute cinema, un parfait avec la main, singe qui reflechi svppp
+

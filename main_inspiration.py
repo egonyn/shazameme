@@ -4,7 +4,7 @@ import mediapipe as mp
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import pickle
-import os
+import os 
 
 
 class MemeMatcher:
