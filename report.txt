@@ -1,23 +1,23 @@
-OK absolute_cinema.jpg  (5/9 points visibles, 1 mains detectees)
+OK absolute_cinema.jpg  (5/9 points visibles, 0 mains detectees)
 KO anime_girl_punching_wall.jpg  No pose detected
-KO  bras_croisé.jpg  image non lisible
 KO bugs_bunny_no.jpg  No pose detected
 OK change_my_mind.jpg  (7/9 points visibles, 1 mains detectees)
-KO Dab_.jpg  No pose detected
-OK desesptoir.jpg  (7/9 points visibles, 2 mains detectees)
+OK crossed_arms.jpg  (6/9 points visibles, 1 mains detectees)
+KO dab.jpg  No pose detected
+OK despair.jpg  (7/9 points visibles, 2 mains detectees)
 OK dicaprio_glass.jpg  (4/9 points visibles, 1 mains detectees)
 OK dicaprio_pointing_hollywood.jpg  (7/9 points visibles, 2 mains detectees)
 OK disaster_girl.jpg  (1/9 points visibles, 0 mains detectees)
 OK distracted_boy.jpg  (3/9 points visibles, 1 mains detectees)
 OK drake_no.jpg  (7/9 points visibles, 1 mains detectees)
-OK Elijah_Wood.jpg  (3/9 points visibles, 0 mains detectees)
+OK elijah_wood.jpg  (3/9 points visibles, 0 mains detectees)
 KO elmo_fire.jpg  No pose detected
 OK fitness_passion.jpg  (7/9 points visibles, 0 mains detectees)
 OK grandma_pc.jpg  (3/9 points visibles, 1 mains detectees)
 OK gru_presentation.jpg  (5/9 points visibles, 1 mains detectees)
 OK gta.jpg  (7/9 points visibles, 0 mains detectees)
 OK hands_on_cheeks.jpg  (5/9 points visibles, 2 mains detectees)
-OK Happy_Man.jpg  (4/9 points visibles, 0 mains detectees)
+OK happy_man.jpg  (4/9 points visibles, 0 mains detectees)
 OK hide_the_pain_harold.jpg  (7/9 points visibles, 2 mains detectees)
 KO is_this_a_pigeon.jpg  No pose detected
 OK jul.jpg  (4/9 points visibles, 2 mains detectees)
@@ -30,8 +30,6 @@ OK monkey_looking_away.jpg  (1/9 points visibles, 0 mains detectees)
 OK narcos_sad_pablo.jpg  (6/9 points visibles, 1 mains detectees)
 OK one_does_not_simply.jpg  (3/9 points visibles, 1 mains detectees)
 OK peter_parker_glasses.jpg  (5/9 points visibles, 2 mains detectees)
-OK pouce.jpg  (7/9 points visibles, 1 mains detectees)
-OK pouce_loin.jpg  (6/9 points visibles, 2 mains detectees)
 KO ralph_im_in_danger.jpg  No pose detected
 OK sad.jpg  (5/9 points visibles, 2 mains detectees)
 OK shocked_cat.jpg  (7/9 points visibles, 0 mains detectees)
@@ -43,9 +41,11 @@ OK stop.jpg  (5/9 points visibles, 1 mains detectees)
 OK the_office.jpg  (3/9 points visibles, 1 mains detectees)
 KO thinking_monkey.jpg  No pose detected
 OK thinking_you_cant_finger.jpg  (3/9 points visibles, 1 mains detectees)
+OK thumb.jpg  (7/9 points visibles, 1 mains detectees)
+OK thumb_far.jpg  (6/9 points visibles, 2 mains detectees)
 OK tree_rubbing_hands.jpg  (4/9 points visibles, 1 mains detectees)
 OK what.jpg  (3/9 points visibles, 1 mains detectees)
 OK will_smith.jpg  (7/9 points visibles, 2 mains detectees)
 OK willem_dafoe.jpg  (7/9 points visibles, 2 mains detectees)
-KO wolverine_crush.jpg  No pose detected
+OK wolverine_crush.jpg  (7/9 points visibles, 0 mains detectees)
 OK woman_yelling_at_cat.jpg  (3/9 points visibles, 1 mains detectees)
