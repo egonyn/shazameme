@@ -32,6 +32,7 @@ OK one_does_not_simply.jpg  (3/9 points visibles, 1 mains detectees)
 OK peter_parker_glasses.jpg  (5/9 points visibles, 2 mains detectees)
 OK pouce.jpg  (7/9 points visibles, 1 mains detectees)
 OK pouce_loin.jpg  (6/9 points visibles, 2 mains detectees)
+OK poucepouce.jpg  (7/9 points visibles, 1 mains detectees)
 KO ralph_im_in_danger.jpg  No pose detected
 OK sad.jpg  (5/9 points visibles, 2 mains detectees)
 OK shocked_cat.jpg  (7/9 points visibles, 0 mains detectees)
