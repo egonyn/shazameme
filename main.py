@@ -167,7 +167,7 @@ def extract_hands(hand_result, w, h, center_x):
 
 def extract_features(pose_result, hand_result, w, h):
     """
-    Extract features from pose and hand landmarks.
+    Extract features from pose and hand landmarks and normalize them.
     :pose_result: Result from pose landmarker
     :hand_result: Result from hand landmarker
     :w: Width of the image
